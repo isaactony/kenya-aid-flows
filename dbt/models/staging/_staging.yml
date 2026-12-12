@@ -1,0 +1,19 @@
+version: 2
+
+models:
+  - name: stg_iati__activities
+    columns:
+      - name: iati_identifier
+        data_tests: [unique, not_null]
+  - name: stg_boundaries__counties
+    data_tests:
+      - dbt_utils_free_row_count:
+          expected: 47
+  - name: stg_ophi__mpi
+    data_tests:
+      - dbt_utils_free_row_count:
+          expected: 48
+  - name: stg_knbs__population
+    data_tests:
+      - dbt_utils_free_row_count:
+          expected: 47

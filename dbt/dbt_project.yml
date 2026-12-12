@@ -1,0 +1,40 @@
+name: aid_flows
+version: "1.0.0"
+profile: aid_flows
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  # The years whose spending the analysis counts, by transaction date.
+  first_year: 2019
+  last_year: 2025
+
+models:
+  aid_flows:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: table
+      +schema: intermediate
+    marts:
+      +materialized: table
+      +schema: marts
+      +grants:
+        select: ["metabase_reader"]
+
+seeds:
+  aid_flows:
+    +schema: reference
+    counties:
+      +column_types: {county_code: integer}
+    county_aliases:
+      +column_types: {county_code: integer}
+    sector_groups:
+      +column_types: {category_code: text}
+    legacy_transaction_types:
+      +column_types: {code: text}

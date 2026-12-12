@@ -1,0 +1,26 @@
+version: 2
+
+models:
+  - name: mart_activities
+    columns:
+      - name: iati_identifier
+        data_tests: [unique, not_null]
+  - name: mart_county_aid
+    data_tests:
+      - dbt_utils_free_row_count:
+          expected: 47
+    columns:
+      - name: county_code
+        data_tests: [unique, not_null]
+      - name: population
+        data_tests: [not_null]
+      - name: poor_share
+        data_tests: [not_null]
+  - name: dim_publisher
+    columns:
+      - name: reporting_org_ref
+        data_tests: [unique, not_null]
+  - name: mart_spend_yearly
+    columns:
+      - name: net_usd
+        data_tests: [not_null]

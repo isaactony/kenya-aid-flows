@@ -1,0 +1,52 @@
+category_code,category_name,sector_group
+110,Education,Education
+111,"Education, level nnspecified",Education
+112,Basic education,Education
+113,Upper secondary education,Education
+114,Post-secondary education,Education
+120,Health,Health
+121,"Health, general",Health
+122,Basic health,Health
+123,Non-communicable diseases (NCDs),Health
+130,Population policies/programmes and reproductive health,Population and reproductive health
+140,Water supply and sanitation,Water and sanitation
+150,Government and civil society,Government and civil society
+151,"Government and civil society, general",Government and civil society
+152,"Conflict, peace and security",Government and civil society
+160,Other social infrastructure and services,Other social services
+210,Transport and storage,Economic infrastructure
+220,Communications,Economic infrastructure
+230,Energy,Economic infrastructure
+231,Energy policy,Economic infrastructure
+232,"Energy generation, renewable sources",Economic infrastructure
+233,"Energy generation, non-renewable sources",Economic infrastructure
+234,Hybrid energy plants,Economic infrastructure
+235,Nuclear energy plants,Economic infrastructure
+236,Energy distribution,Economic infrastructure
+240,Banking and financial services,Economic infrastructure
+250,Business and other services,Economic infrastructure
+310,"Agriculture, forestry, fishing",Agriculture
+311,Agriculture,Agriculture
+312,Forestry,Agriculture
+313,Fishing,Agriculture
+320,"Industry, mining, construction","Industry, trade and business"
+321,Industry,"Industry, trade and business"
+322,Mineral resources and mining,"Industry, trade and business"
+323,Construction,"Industry, trade and business"
+330,Trade Policies and Regulations,"Industry, trade and business"
+331,Trade Policies and Regulations,"Industry, trade and business"
+332,Tourism,"Industry, trade and business"
+410,General Environment Protection,Environment
+430,Other Multisector,Multisector
+510,General Budget Support,Budget support and food aid
+520,Development Food Assistance,Budget support and food aid
+530,Other Commodity Assistance,Budget support and food aid
+600,Action Relating to Debt,Debt relief
+720,Emergency Response,Humanitarian
+730,Reconstruction and Rehabilitation,Humanitarian
+740,Disaster Preparedness,Humanitarian
+910,Administrative Costs of Donors,Administrative costs
+920,SUPPORT TO NON- GOVERNMENTAL ORGANISATIONS (NGOs),Other
+930,Refugees/Asylum Seekers in Donor Countries,Refugees in donor countries
+998,Unallocated / Unspecified,Unallocated
+000,Not given,Not given

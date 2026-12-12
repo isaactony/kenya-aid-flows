@@ -1,0 +1,28 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: iati_activities
+        description: Every IATI activity that names Kenya as a recipient, as its original XML, one row per activity and dataset.
+      - name: iati_extract_manifest
+        description: Every dataset in the IATI bulk zip, with its activity count and how many involve Kenya.
+      - name: iati_datasets
+        description: The IATI Bulk Data Service's index of registered datasets.
+      - name: iati_reporting_orgs
+        description: Publishers registered with IATI.
+      - name: iati_codelists
+      - name: worldbank_fx
+        description: Official exchange rate, local currency units per US dollar, period average (PA.NUS.FCRF).
+      - name: imf_sdr
+        description: IMF exchange rates, SDRs per US dollar, annual period average.
+      - name: ophi_mpi
+        description: OPHI Global Multidimensional Poverty Index for Kenya and its counties, from the 2022 DHS.
+      - name: knbs_population
+        description: 2019 census population by county, from OCHA's common operational dataset.
+      - name: admin_boundaries
+      - name: portfolio_health_access
+        description: County distances to public health facilities, from my health access project.
+      - name: portfolio_county_seasons
+        description: County rainy seasons against the 1991-2020 normal, from my maize and rainfall project.

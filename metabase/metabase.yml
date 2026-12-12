@@ -1,0 +1,274 @@
+# The Metabase layer as code. Deployed by `python -I metabase/deploy.py --prune` after `metabase/connect.py`.
+#
+# Shorthand the deployer expands:
+#   "@column"          → a field ref on the question's model, typed from that model's columns
+#   "@column|month"    → the same, bucketed by month
+#   "metric:Name"      → one of the metrics below
+#   source: model:Name → built on that model in Metabase's visual editor
+# Questions with `sql:` are native SQL against the marts schema.
+
+collection: Kenya aid flows
+
+models:
+  - name: Spending
+    description: Disbursements and expenditures for Kenya reported to IATI, by activity, year and kind of finance, 2019-2025, in US dollars.
+    sql: |
+      select iati_identifier, publisher_name, publisher_group, year::text as year, finance_group, gross_usd, passed_on_usd, net_usd
+      from marts.mart_spend_yearly
+    columns:
+      iati_identifier: {type: Text, name: IATI identifier}
+      publisher_name:  {type: Text, name: Publisher, semantic: Category}
+      publisher_group: {type: Text, name: Kind of publisher, semantic: Category}
+      year:            {type: Text, name: Year}
+      finance_group:   {type: Text, name: Finance, semantic: Category}
+      gross_usd:       {type: Decimal, name: Gross USD, settings: {scale: 0.000000001, decimals: 1, suffix: " bn"}}
+      passed_on_usd:   {type: Decimal, name: Passed on USD, settings: {scale: 0.000000001, decimals: 1, suffix: " bn"}}
+      net_usd:         {type: Decimal, name: Net USD, settings: {scale: 0.000000001, decimals: 1, suffix: " bn"}}
+
+  - name: Sector spending
+    description: Net spending split across OECD DAC sector categories.
+    sql: |
+      select year, publisher_name, publisher_group, finance_group, sector_group, sector, net_usd
+      from marts.mart_sector_spend
+    columns:
+      year:            {type: Integer, name: Year}
+      publisher_name:  {type: Text, name: Publisher, semantic: Category}
+      publisher_group: {type: Text, name: Kind of publisher, semantic: Category}
+      finance_group:   {type: Text, name: Finance, semantic: Category}
+      sector_group:    {type: Text, name: Sector group, semantic: Category}
+      sector:          {type: Text, name: Sector, semantic: Category}
+      net_usd:         {type: Decimal, name: Net USD, settings: {scale: 0.000000001, decimals: 1, suffix: " bn"}}
+
+  - name: Activities
+    description: Every IATI activity for Kenya with its net spending in 2019-2025 and where it says the money went.
+    sql: |
+      select iati_identifier, publisher_name, publisher_group, title, geography, n_counties, main_sector_group,
+             is_humanitarian, net_usd, grant_usd, loan_usd
+      from marts.mart_activities
+    columns:
+      iati_identifier:   {type: Text, name: IATI identifier}
+      publisher_name:    {type: Text, name: Publisher, semantic: Category}
+      publisher_group:   {type: Text, name: Kind of publisher, semantic: Category}
+      title:             {type: Text, name: Title}
+      geography:         {type: Text, name: Where, semantic: Category}
+      n_counties:        {type: BigInteger, name: Counties named}
+      main_sector_group: {type: Text, name: Main sector, semantic: Category}
+      is_humanitarian:   {type: Boolean, name: Humanitarian}
+      net_usd:           {type: Decimal, name: Net USD}
+      grant_usd:         {type: Decimal, name: Grants USD, settings: {scale: 0.000000001, decimals: 1, suffix: " bn"}}
+      loan_usd:          {type: Decimal, name: Loans USD}
+
+  - name: Counties
+    description: Net spending placed in each county, per person and per poor person, with the county's poverty rate from OPHI's MPI (DHS 2022).
+    sql: |
+      select county_code, county_name, population, poor_share, poor_people, placed_usd, placed_grant_usd, placed_loan_usd,
+             grant_usd_per_person, grant_usd_per_poor_person, activities, publishers, share_over_5km_facility, poor_seasons
+      from marts.mart_county_aid
+    columns:
+      county_code:               {type: Integer, name: County code}
+      county_name:               {type: Text, name: County, semantic: Category}
+      population:                {type: Integer, name: Population 2019}
+      poor_share:                {type: Decimal, name: Poor, settings: {number_style: percent, decimals: 0}}
+      poor_people:               {type: Decimal, name: Poor people}
+      placed_usd:                {type: Decimal, name: Placed USD}
+      placed_grant_usd:          {type: Decimal, name: Grants USD}
+      placed_loan_usd:           {type: Decimal, name: Loans USD}
+      grant_usd_per_person:      {type: Decimal, name: Grants per person, settings: {decimals: 0}}
+      grant_usd_per_poor_person: {type: Decimal, name: Grants per poor person, settings: {decimals: 0}}
+      activities:                {type: BigInteger, name: Activities}
+      publishers:                {type: BigInteger, name: Publishers}
+      share_over_5km_facility:   {type: Decimal, name: Over 5 km from a facility, settings: {number_style: percent, decimals: 0}}
+      poor_seasons:              {type: BigInteger, name: Poor rainy seasons 2019-2025}
+
+  - name: Publisher reporting
+    description: How much of each publisher's Kenya spending is placed in a county, has a sector and names who received it.
+    sql: |
+      select publisher_name, publisher_group, net_usd, spending_activities, share_in_counties, share_with_sector,
+             share_disbursed_with_receiver, share_disbursed_traceable
+      from marts.mart_publisher_reporting
+    columns:
+      publisher_name:                {type: Text, name: Publisher, semantic: Category}
+      publisher_group:               {type: Text, name: Kind of publisher, semantic: Category}
+      net_usd:                       {type: Decimal, name: Net USD}
+      spending_activities:           {type: BigInteger, name: Activities}
+      share_in_counties:             {type: Decimal, name: In a county, settings: {number_style: percent, decimals: 0}}
+      share_with_sector:             {type: Decimal, name: With a sector, settings: {number_style: percent, decimals: 0}}
+      share_disbursed_with_receiver: {type: Decimal, name: Receiver named, settings: {number_style: percent, decimals: 0}}
+      share_disbursed_traceable:     {type: Decimal, name: Activity named, settings: {number_style: percent, decimals: 0}}
+
+metrics:
+  - name: Net spending
+    model: Spending
+    description: Disbursements and expenditures, leaving out money passed on to another publisher that reports spending it.
+    aggregation: [sum, "@net_usd"]
+
+dashboards:
+
+  # -------------------------------------------------------------------------------------------
+  - name: Aid to Kenya
+    description: Money spent on Kenya as reported to IATI by donors, multilaterals, foundations and NGOs, 2019 to 2025.
+    parameters:
+      - {name: Kind of publisher, slug: kind, type: string/=, field: publisher_group, model: Spending}
+    cards:
+      - name: Net spending 2019-2025, USD
+        source: model:Spending
+        display: scalar
+        layout: [0, 0, 6, 3]
+        query: {aggregation: ["metric:Net spending"]}
+      - name: Of which grants, USD
+        source: model:Spending
+        display: scalar
+        layout: [6, 0, 6, 3]
+        query: {aggregation: ["metric:Net spending"], filter: ["=", "@finance_group", "Grant"]}
+      - name: Of which loans, USD
+        source: model:Spending
+        display: scalar
+        layout: [12, 0, 6, 3]
+        query: {aggregation: ["metric:Net spending"], filter: ["=", "@finance_group", "Loan"]}
+      - name: Passed between publishers, USD
+        source: model:Spending
+        display: scalar
+        layout: [18, 0, 6, 3]
+        query: {aggregation: [[sum, "@passed_on_usd"]]}
+      - name: Net spending by year
+        source: model:Spending
+        display: bar
+        layout: [0, 3, 12, 8]
+        query: {aggregation: ["metric:Net spending"], breakout: ["@year", "@finance_group"]}
+        viz:
+          stackable.stack_type: stacked
+          graph.x_axis.title_text: ""
+          graph.y_axis.title_text: ""
+      - name: Largest publishers
+        source: model:Spending
+        display: row
+        layout: [12, 3, 12, 14]
+        query:
+          aggregation: ["metric:Net spending"]
+          breakout: ["@publisher_name"]
+          order-by: [["desc", [aggregation, 0]]]
+          limit: 15
+        viz: {graph.x_axis.title_text: "", graph.y_axis.title_text: ""}
+      - name: Grants by sector
+        source: model:Sector spending
+        display: row
+        layout: [0, 11, 12, 12]
+        query:
+          aggregation: [[sum, "@net_usd"]]
+          breakout: ["@sector_group"]
+          filter: ["=", "@finance_group", "Grant"]
+          order-by: [["desc", [aggregation, 0]]]
+          limit: 12
+        viz: {graph.x_axis.title_text: "", graph.y_axis.title_text: ""}
+      - name: Where grants are said to go
+        source: model:Activities
+        display: row
+        layout: [12, 17, 12, 6]
+        query: {aggregation: [[sum, "@grant_usd"]], breakout: ["@geography"], order-by: [["desc", [aggregation, 0]]]}
+        viz: {graph.x_axis.title_text: "", graph.y_axis.title_text: "", graph.show_values: true}
+
+  # -------------------------------------------------------------------------------------------
+  - name: Aid by county
+    description: Grants and loans that publishers place in a named county, against the county's poverty rate. Nairobi includes budget support paid to the national government.
+    parameters:
+      - {name: County, slug: county, type: string/=, field: county_name, model: Counties}
+    cards:
+      - name: Grants per person against the poverty rate
+        display: scatter
+        layout: [0, 0, 12, 10]
+        sql: |
+          select poor_share as "Poor", grant_usd_per_person as "Grants per person, USD", county_name as "County"
+          from marts.mart_county_aid where county_code <> 47
+        viz:
+          graph.dimensions: ["Poor"]
+          graph.metrics: ["Grants per person, USD"]
+          graph.x_axis.title_text: "Share of people who are poor (OPHI MPI)"
+          graph.y_axis.title_text: ""
+          column_settings: {'["name","Poor"]': {number_style: percent, decimals: 0}}
+      - name: Grants per poor person outside Nairobi, USD
+        display: row
+        layout: [12, 0, 12, 22]
+        sql: |
+          select county_name as "County", round(grant_usd_per_poor_person) as "USD"
+          from marts.mart_county_aid where county_code <> 47 order by 2 desc
+        viz: {graph.dimensions: ["County"], graph.metrics: ["USD"], graph.x_axis.title_text: "", graph.y_axis.title_text: ""}
+      - name: Counties
+        source: model:Counties
+        display: table
+        layout: [0, 10, 12, 12]
+        query:
+          fields: ["@county_name", "@poor_share", "@placed_grant_usd", "@placed_loan_usd", "@grant_usd_per_person", "@publishers"]
+          order-by: [["desc", "@poor_share"]]
+        viz:
+          column_settings:
+            '["name","placed_grant_usd"]': {decimals: 0, scale: 0.000001, suffix: " m"}
+            '["name","placed_loan_usd"]': {decimals: 0, scale: 0.000001, suffix: " m"}
+          table.column_formatting:
+            - {columns: ["grant_usd_per_person"], type: range, colors: ["#F7F9FC", "#2F6FAD"], min_type: custom, min_value: 0,
+               max_type: custom, max_value: 200, highlight_row: false}
+
+  # -------------------------------------------------------------------------------------------
+  - name: Who reports what
+    description: How completely each publisher describes the money it spends in Kenya, and money passed from one publisher to another.
+    parameters:
+      - {name: Kind of publisher, slug: kind, type: string/=, field: publisher_group, model: Publisher reporting}
+    cards:
+      - name: Publishers with the most spending
+        source: model:Publisher reporting
+        display: table
+        layout: [0, 0, 24, 12]
+        query:
+          fields: ["@publisher_name", "@net_usd", "@spending_activities", "@share_in_counties", "@share_with_sector", "@share_disbursed_with_receiver", "@share_disbursed_traceable"]
+          order-by: [["desc", "@net_usd"]]
+          limit: 40
+        viz:
+          column_settings:
+            '["name","net_usd"]': {decimals: 0, scale: 0.000001, suffix: " m"}
+          table.column_formatting:
+            - {columns: ["share_in_counties", "share_with_sector", "share_disbursed_with_receiver", "share_disbursed_traceable"], type: range,
+               colors: ["#B4462F", "#F7F9FC", "#2F6FAD"], min_type: custom, min_value: 0, max_type: custom, max_value: 1, highlight_row: false}
+      - name: Money passed between publishers
+        display: table
+        layout: [0, 12, 16, 10]
+        sql: |
+          select from_publisher as "From", to_publisher as "To", round(sum(usd) / 1e6, 1) as "USD m"
+          from marts.mart_pass_through group by 1, 2 having sum(usd) >= 1e6 order by 3 desc
+      - name: Passed on, by how it is linked
+        display: row
+        layout: [16, 12, 8, 10]
+        sql: |
+          select case link when 'To another publisher, no activity named' then 'No activity named'
+                           when 'To another activity of the same publisher' then 'Same publisher'
+                           else 'Activity named' end as "Link",
+                 round(sum(usd) / 1e6) as "USD m"
+          from marts.mart_pass_through group by 1 order by 2 desc
+        viz: {graph.dimensions: ["Link"], graph.metrics: ["USD m"], graph.x_axis.title_text: "", graph.y_axis.title_text: "", graph.show_values: true}
+
+  # -------------------------------------------------------------------------------------------
+  - name: Data checks
+    description: Problems found in the IATI data for Kenya, and how much of the spending each part of the method touches.
+    cards:
+      - name: Problems found in the data
+        display: table
+        layout: [0, 0, 24, 8]
+        sql: |
+          select issue as "Problem", count(*) as "Cases", count(distinct publisher) as "Publishers", min(left(detail, 60)) as "Example"
+          from marts.mart_data_quality_issues group by 1 order by 2 desc
+      - name: How Kenya's share was worked out
+        display: table
+        layout: [0, 8, 9, 7]
+        sql: |
+          select method as "Method", activities as "Activities", round(usd / 1e6) as "USD m"
+          from marts.mart_method_coverage where step = 'Kenya share' order by usd desc nulls last
+      - name: Where sectors came from
+        display: table
+        layout: [9, 8, 8, 7]
+        sql: |
+          select method as "Source", activities as "Activities", round(usd / 1e6) as "USD m"
+          from marts.mart_method_coverage where step = 'Sector' order by usd desc nulls last
+      - name: How locations were placed
+        display: table
+        layout: [17, 8, 7, 7]
+        sql: |
+          select method as "Placed by", activities as "Activities"
+          from marts.mart_method_coverage where step = 'Location' order by activities desc
